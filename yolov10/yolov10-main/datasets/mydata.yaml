@@ -1,0 +1,17 @@
+# 密封圈缺陷检测数据集（4 分类）
+#
+# path 必须是**绝对路径**：ultralytics 会把相对路径解析到它的全局 datasets 目录，
+# 而不是本文件所在目录。换机器时只改这一行。
+path: D:/datasets/seal_defect_4cls
+
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: Pass                 # 合格
+  1: Outer broken         # 外密封圈破损
+  2: Fixed plate broken   # 密封圈固定板破损
+  3: All broken           # 外圈与固定板都有破损
+
+nc: 4

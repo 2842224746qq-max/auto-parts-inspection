@@ -1,0 +1,12 @@
+# 统一换行：仓库内用 LF，Windows 脚本保留 CRLF
+* text=auto eol=lf
+*.bat text eol=crlf
+
+# 二进制素材
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.bmp binary
+*.mp4 binary
+*.pt binary
+*.pdf binary

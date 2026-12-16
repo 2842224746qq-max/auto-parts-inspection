@@ -1,0 +1,39 @@
+[project]
+name = "auto-parts-inspection"
+version = "0.1.0"
+description = "汽车零件视觉检测系统：产线混料校验（PaddleOCR）+ 零件缺陷检测（YOLOv10）"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "ciyuecjl", email = "2842224746@qq.com" }
+]
+keywords = ["opencv", "paddleocr", "yolov10", "pyqt5", "industrial-vision", "defect-detection"]
+classifiers = [
+    "Programming Language :: Python :: 3.10",
+    "Environment :: Win32 (MS Windows)",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
+
+# 主依赖：混料校验（OCR + 界面 + 串口）
+#   安装：uv sync
+dependencies = [
+    "PyQt5==5.15.11",
+    "opencv-python==4.11.0.86",
+    "numpy==1.26.4",
+    "paddleocr==2.8.1",
+    "paddlepaddle==2.6.2",
+    "pyserial==3.5",
+]
+
+[project.optional-dependencies]
+# 视觉依赖：缺陷检测推理 / YOLO 训练（torch 体积大，按需装）
+#   安装：uv sync --extra vision
+vision = [
+    "ultralytics>=8.2.0",
+    "torch>=2.0.1",
+    "torchvision>=0.15.2",
+]
+
+[tool.uv]
+# 本项目是"一组可直接运行的脚本"，不打包成可安装的库
+package = false

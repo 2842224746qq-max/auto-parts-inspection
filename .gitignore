@@ -1,0 +1,86 @@
+# ---------------------------------------------------------------------------
+# Python / 工具链
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv/
+.venv-*/
+.pytest_cache/
+.ruff_cache/
+
+# ---------------------------------------------------------------------------
+# IDE / 操作系统
+# ---------------------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ---------------------------------------------------------------------------
+# 敏感信息与日志
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.log
+
+# ---------------------------------------------------------------------------
+# 运行产物
+# ---------------------------------------------------------------------------
+# 缺陷检测的结果视频 / 截图
+src/defect_detection/results/
+# 混料校验离线回放的报告与截图
+src/mixing_check/reports/
+
+# ---------------------------------------------------------------------------
+# 数据、权重与现场素材（体积大 or 属现场数据，不入库）
+# ---------------------------------------------------------------------------
+# 常见模型与视频格式直接忽略，避免误提交
+*.pt
+*.pth
+*.onnx
+*.engine
+*.mp4
+*.avi
+*.mov
+
+# --- 训练工程：只保留二次开发的脚本与数据配置，其余全部忽略 ---
+# 说明：yolov10-main 是上游框架副本 + 数据集 + 训练产物，体积约 9 GB
+yolov10/yolov10-main/*
+!yolov10/yolov10-main/datasets/
+!yolov10/yolov10-main/datasets_new/
+
+# 注意：上游仓库自带的 yolov10-main/.gitignore 里有 `datasets/` 规则，
+# 会覆盖这里对 datasets/ 的放行，因此这 4 个文件需用 `git add -f` 强制纳入
+yolov10/yolov10-main/datasets/*
+!yolov10/yolov10-main/datasets/ttrain.py
+!yolov10/yolov10-main/datasets/ppredict.py
+!yolov10/yolov10-main/datasets/mydata.yaml
+!yolov10/yolov10-main/datasets/yolov10b.yaml
+
+yolov10/yolov10-main/datasets_new/*
+!yolov10/yolov10-main/datasets_new/ttrain.py
+!yolov10/yolov10-main/datasets_new/ppredict.py
+!yolov10/yolov10-main/datasets_new/mydata.yaml
+!yolov10/yolov10-main/datasets_new/yolov10b.yaml
+!yolov10/yolov10-main/datasets_new/yolov10n.yaml
+
+# --- 示例素材：只保留少量示例，其余忽略 ---
+data/sample_frames/
+data/outputs/
+data/samples/site_photos/*
+!data/samples/site_photos/1.jpg
+
+# ---------------------------------------------------------------------------
+# 本地留存（不上传）
+# ---------------------------------------------------------------------------
+# 早期版本原貌，仅供本地对照
+legacy/
+# 内部记录：客户资料、代码演进分析、待确认清单等
+_notes/

@@ -3,7 +3,8 @@
 YOLOv10 推理 + PyQt5 可视化，支持图片 / 视频 / 摄像头三种输入。
 
 ```bash
-python src/defect_detection/main.py --model yolov10/yolov10-main/datasets_new/runs/detect/train/weights/best.pt
+uv sync --extra vision
+uv run python src/defect_detection/main.py --model path/to/best.pt
 ```
 
 | 文件 | 作用 |
@@ -32,4 +33,4 @@ python src/defect_detection/main.py --model yolov10/yolov10-main/datasets_new/ru
 
 不给 `--model` 时回退 `yolov10n.pt`（COCO 预训练），只能验证界面流程。
 
-需要 torch + ultralytics：`pip install -r requirements-vision.txt`
+需要 torch + ultralytics：`uv sync --extra vision`

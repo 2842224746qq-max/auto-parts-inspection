@@ -1,15 +1,14 @@
 @echo off
 REM ---------------------------------------------------------------------------
 REM 缺陷检测启动脚本（只需模型文件，不需要相机）
-REM 权重路径按实际修改；默认指向 datasets_new 训练产出的 best.pt
+REM 权重路径按实际修改；默认指向 datasets_new 的训练产物
 REM ---------------------------------------------------------------------------
 chcp 65001 >nul
 cd /d "%~dp0"
 
-if exist .venv\Scripts\activate.bat (
-    call .venv\Scripts\activate
-) else (
-    echo [警告] 未找到 .venv，请先执行：pip install -r requirements.txt -r requirements-vision.txt
+if not exist .venv (
+    echo 首次运行，正在安装依赖（含 torch，约 2GB）...
+    uv sync --extra vision || (echo 依赖安装失败，请检查 uv 与网络 && pause && exit /b 1)
 )
 
 set MODEL=yolov10\yolov10-main\datasets_new\runs\detect\train\weights\best.pt
@@ -18,6 +17,6 @@ if not exist "%MODEL%" (
     set MODEL=yolov10n.pt
 )
 
-python src\defect_detection\main.py --model "%MODEL%"
+uv run python src\defect_detection\main.py --model "%MODEL%"
 
 if errorlevel 1 pause

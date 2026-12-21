@@ -44,9 +44,9 @@ jobs:
 
       # 只装测试真正需要的轻量依赖：
       #   paddlepaddle / torch 体积大且与判定逻辑无关，CI 不装
-      - name: 创建环境并安装测试依赖
+      # setup-uv 已创建并激活 .venv，这里只需装依赖（不要再 uv venv）
+      - name: 安装测试依赖
         run: |
-          uv venv --python ${{ env.PYTHON_VERSION }}
           uv pip install "numpy==1.26.4" "opencv-python-headless==4.11.0.86" "pyserial==3.5" "PyQt5==5.15.11"
 
       - name: 单元测试（含无显示器界面冒烟）

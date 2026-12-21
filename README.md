@@ -76,6 +76,9 @@ uv sync                    # 安装主依赖（OCR + 界面 + 串口）
 uv sync --extra vision     # 需要缺陷检测或训练时，再装 torch / ultralytics
 ```
 
+启动脚本按平台选：Windows 双击 `run_mixing_check.bat` / `run_defect_detection.bat`，
+Linux 用 `./run_mixing_check.sh` / `./run_defect_detection.sh`（内部都是 `uv run`）。
+
 ### 混料校验
 
 ```bash
@@ -86,14 +89,14 @@ uv run python src/mixing_check/main.py --SERIAL_PORT1 COM14 --SERIAL_PORT2 COM16
 uv run python src/mixing_check/replay.py --ocr-csv data/samples/ocr_demo.csv
 ```
 
-| 参数 | 含义 | 默认 |
-|---|---|---|
-| `--SERIAL_PORT1` | 镜头一对应报警器串口 | `COM14` |
-| `--SERIAL_PORT2` | 镜头二/三对应报警器串口 | `COM16` |
-| `--CAMERA_IP1` / `--CAMERA_IP2` | 两台海康相机 IP | `192.168.20.20` / `192.168.20.60` |
-| `--cap_numb3` | 第三路 USB 摄像头编号 | `1` |
-| `--frame_delay` | 取帧间隔（毫秒，约 15fps） | `67` |
-| `--SNAPSHOT_ROOT` | 报警截图根目录 | `D:\MVS\...\baojing` |
+| 参数                            | 含义                       | 默认                              |
+| ------------------------------- | -------------------------- | --------------------------------- |
+| `--SERIAL_PORT1`                | 镜头一对应报警器串口       | `COM14`                           |
+| `--SERIAL_PORT2`                | 镜头二/三对应报警器串口    | `COM16`                           |
+| `--CAMERA_IP1` / `--CAMERA_IP2` | 两台海康相机 IP            | `192.168.20.20` / `192.168.20.60` |
+| `--cap_numb3`                   | 第三路 USB 摄像头编号      | `1`                               |
+| `--frame_delay`                 | 取帧间隔（毫秒，约 15fps） | `67`                              |
+| `--SNAPSHOT_ROOT`               | 报警截图根目录             | `D:\MVS\...\baojing`              |
 
 海康相机需要另装 **MVS 客户端**，并把 `MVS_SDK_PATH` 指向其 `MvImport` 目录：
 
@@ -158,13 +161,13 @@ uv run python -m unittest discover -s tests -v
 出于体积与数据合规考虑，本仓库只保留少量示例素材与训练脚本，**不包含**数据集、训练权重、
 现场录像：
 
-| 内容 | 仓库是否包含 | 说明 |
-|---|---|---|
-| 示例图片 | 是 | `data/samples/` 下的 OCR 样例图与一张零件近景图 |
-| 训练脚本与数据配置 | 是 | `yolov10/yolov10-main/*/ttrain.py`、`mydata.yaml` |
-| 数据集（图片 + 标注） | 否 | 按 `mydata.yaml` 的目录结构自行准备 |
-| 训练权重（`.pt`） | 否 | 自行训练，或向项目维护者索取 |
-| 现场录像 / 报警截图 | 否 | 属现场数据 |
+| 内容                  | 仓库是否包含 | 说明                                              |
+| --------------------- | ------------ | ------------------------------------------------- |
+| 示例图片              | 是           | `data/samples/` 下的 OCR 样例图与一张零件近景图   |
+| 训练脚本与数据配置    | 是           | `yolov10/yolov10-main/*/ttrain.py`、`mydata.yaml` |
+| 数据集（图片 + 标注） | 否           | 按 `mydata.yaml` 的目录结构自行准备               |
+| 训练权重（`.pt`）     | 否           | 自行训练，或向项目维护者索取                      |
+| 现场录像 / 报警截图   | 否           | 属现场数据                                        |
 
 准备流程：
 
@@ -177,13 +180,13 @@ uv run python -m unittest discover -s tests -v
 
 ## 文档
 
-| 文档 | 内容 |
-|---|---|
-| [01-项目背景](docs/01-项目背景.md) | 业务痛点、现场约束、需求到实现的映射 |
-| [02-系统架构](docs/02-系统架构.md) | 分层、数据流、线程模型、依赖方向 |
-| [03-业务规则-混料校验](docs/03-业务规则-混料校验.md) | 三路判定规则、阈值、报警动作、留证策略 |
-| [04-运行与部署](docs/04-运行与部署.md) | uv 环境、相机/串口配置、离线回放、现场部署与排错 |
-| [05-已知问题与路线图](docs/05-已知问题与路线图.md) | 已知限制、改进方向 |
+| 文档                                                 | 内容                                             |
+| ---------------------------------------------------- | ------------------------------------------------ |
+| [01-项目背景](docs/01-项目背景.md)                   | 业务痛点、现场约束、需求到实现的映射             |
+| [02-系统架构](docs/02-系统架构.md)                   | 分层、数据流、线程模型、依赖方向                 |
+| [03-业务规则-混料校验](docs/03-业务规则-混料校验.md) | 三路判定规则、阈值、报警动作、留证策略           |
+| [04-运行与部署](docs/04-运行与部署.md)               | uv 环境、相机/串口配置、离线回放、现场部署与排错 |
+| [05-已知问题与路线图](docs/05-已知问题与路线图.md)   | 已知限制、改进方向                               |
 
 技术笔记在 [notebooks/](notebooks/)，逐项讲解相机 SDK、OCR、正则、装饰器、HSV 颜色检测与多线程，
 每篇都对应现在生产代码里的一段实现。
@@ -192,18 +195,38 @@ uv run python -m unittest discover -s tests -v
 
 ## 环境要求
 
-| 项 | 要求 |
-|---|---|
-| 操作系统 | Windows 10/11 x64（海康 MVS SDK 与串口驱动均为 Windows 生态） |
-| Python | 3.10（`paddleocr 2.8.1` + `paddlepaddle 2.6.2` 的版本约束） |
-| 相机 | 海康 GigE 工业相机 ×2（混料校验） |
-| 摄像头 | USB 摄像头 ×1（第三路） |
-| 报警器 | 串口声光报警器 ×2 |
-| GPU | 可选；无 GPU 时把 OCR 的 `use_gpu` 改为 `False` |
+| 项 | 要求 | 说明 |
+|---|---|---|
+| 操作系统 | Windows 10/11 x64 或 Ubuntu 22.04+ | 见下方平台支持表 |
+| Python | 3.10 | paddleocr 2.8.1 + paddlepaddle 2.6.2 的版本约束 |
+| 包管理 | uv | 依赖由 pyproject.toml + uv.lock 管理 |
+| 图形界面 | 必须有桌面会话 | 两个模块都是 PyQt5 程序；无显示时给中文提示而不会崩 |
+| 相机 | 海康 GigE 工业相机 x2 | 需装对应平台的 MVS |
+| 摄像头 | USB 摄像头 x1 | 第三路 |
+| 报警器 | 串口声光报警器 x2 | Windows 是 COMx，Linux 是 /dev/ttyUSBx |
+| GPU | 可选 | 无 GPU 时加 --cpu 参数 |
+
+### 平台支持
+
+| 平台 | 状态 | 说明 |
+|---|---|---|
+| Windows 11 25H2（build 26200, x64） | 现场主力，完整功能 | 实测环境 |
+| Windows 10 x64 | 预期可用 | MVS 与串口驱动与 Win11 相同 |
+| Ubuntu 22.04 / 24.04 x64 | 代码与界面已适配 | 每次提交由 CI 在 ubuntu-latest 上跑全套单测与界面冒烟测试 |
+| 其他 Linux 发行版 | 预期可用 | 仅包名不同 |
+| macOS | 未支持 | 无 MVS SDK |
+
+平台差异（串口名、USB 摄像头编号、截图目录、MVS 路径、图形会话检查）统一在
+`src/common/platform_env.py` 处理，业务代码里没有 `if windows` 这类分支。
+
+Linux 图形依赖（Ubuntu）：
+
+```bash
+sudo apt install -y libxcb-xinerama0 libxcb-cursor0 libxkbcommon-x11-0 libgl1 libglib2.0-0 fonts-wqy-microhei
+```
 
 `paddleocr` 与 `paddlepaddle` 版本必须匹配，`numpy` 需锁在 1.26.x —— 这些约束已写入
 `pyproject.toml`，请通过 `uv sync` 安装而不是手动 pip，避免版本漂移。
-
 ---
 
 ## License

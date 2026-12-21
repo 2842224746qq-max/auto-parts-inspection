@@ -29,7 +29,6 @@ import time
 
 import cv2
 import numpy as np
-from paddleocr import PaddleOCR
 from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5.QtGui import QDesktopServices
 from PyQt5.QtWidgets import QMainWindow
@@ -44,8 +43,8 @@ for _path in (_HERE, _SRC_ROOT):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+from common import platform_env                       # noqa: E402  跨平台环境适配
 from common.alarm import AlarmDevice                  # noqa: E402  串口声光报警器
-from common.hk_camera import HKCamera                 # noqa: E402  海康 GigE 相机
 from config import Config, build_config               # noqa: E402  本模块配置
 from engine import MixingCheckEngine, Verdict, kraft_paper_ratio  # noqa: E402  判定引擎
 from ui_main import Ui_MainWindow                     # noqa: E402  Qt Designer 生成的界面
@@ -92,9 +91,12 @@ class MixingCheckWindow(QMainWindow, Ui_MainWindow):
         ).start()
 
         # ---------------- OCR 引擎 ----------------
-        # 现场只用 ocr2（不做方向分类，速度更快）；ocr 保留原定义以便需要时切换
-        self.ocr = PaddleOCR(use_angle_cls=True, use_gpu=True, lang="en")
-        self.ocr2 = PaddleOCR(use_angle_cls=False, use_gpu=True, lang="en")
+        # 延迟导入：paddleocr 体积大，且无 GPU 的机器需要先装 paddlepaddle
+        from paddleocr import PaddleOCR
+
+        # 现场只用 ocr2（不做方向分类，速度更快）；ocr 保留定义以便需要时切换
+        self.ocr = PaddleOCR(use_angle_cls=True, use_gpu=self.cfg.use_gpu, lang="en")
+        self.ocr2 = PaddleOCR(use_angle_cls=False, use_gpu=self.cfg.use_gpu, lang="en")
 
         # ---------------- 定时取帧 ----------------
         self.is_camera_opened = False
@@ -106,8 +108,14 @@ class MixingCheckWindow(QMainWindow, Ui_MainWindow):
     # ------------------------------------------------------------------
     # 初始化
     # ------------------------------------------------------------------
-    def _open_hk_camera(self, ip: str) -> HKCamera:
-        """按 IP 打开一路海康 GigE 相机并套用现场参数。"""
+    def _open_hk_camera(self, ip: str):
+        """按 IP 打开一路海康 GigE 相机并套用现场参数。
+
+        这里才导入相机模块：没有 MVS SDK 的机器仍能启动到"给出安装提示"这一步，
+        而不是一 import 就抛 ImportError。
+        """
+        from common.hk_camera import HKCamera
+
         camera = HKCamera(CameraIp=ip)
         camera.set_Value(param_type="enum_value", node_name="PixelFormat",
                          node_value=self.cfg.camera_pixel_format)
@@ -337,6 +345,25 @@ def main(argv=None) -> None:
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
     cfg = build_config(argv)
+    logger.info("运行环境：%s", platform_env.platform_summary())
+
+    # 没有图形会话时给出中文提示，而不是让 Qt 抛一屏英文栈
+    reason = platform_env.gui_unavailable_reason()
+    if reason:
+        print(reason, file=sys.stderr)
+        hint = platform_env.gui_setup_hint()
+        if hint:
+            print("", file=sys.stderr)
+            print(hint, file=sys.stderr)
+        sys.exit(1)
+
+    # 图形检查通过后再自检硬件相关依赖，报错更靠前、更可读
+    try:
+        import common.hk_camera  # noqa: F401
+    except ImportError as exc:
+        print("海康相机模块不可用：{0}".format(exc), file=sys.stderr)
+        sys.exit(2)
+
     app = QtWidgets.QApplication(sys.argv[:1])
     window = MixingCheckWindow(cfg)
     window.show()

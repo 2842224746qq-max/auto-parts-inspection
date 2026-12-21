@@ -49,14 +49,14 @@ from PyQt5.QtCore import QThread, pyqtSignal
 # 兼容"脚本直接运行"与"模块方式运行"两种启动方式
 # ---------------------------------------------------------------------------
 _HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.insert(0, _HERE)
+_SRC_ROOT = os.path.dirname(_HERE)      # src/，为了让 common 包可导入
+for _path in (_HERE, _SRC_ROOT):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
+from common import platform_env              # noqa: E402  跨平台环境适配
 from config import Config, build_config      # noqa: E402
 from ui_main import UiMainWindow             # noqa: E402
-
-# ultralytics 体积较大，放在最后一次导入，方便排查环境问题
-from ultralytics import YOLO                 # noqa: E402
 
 
 class DetectionThread(QThread):
@@ -194,6 +194,9 @@ class MainWindow(QtWidgets.QMainWindow):
     def load_model(self, model_path: str | None = None) -> None:
         """加载模型；未指定时依次回退到已选路径、配置默认权重。"""
         try:
+            # 延迟导入：没装 torch/ultralytics 的机器也能启动界面并看到明确提示
+            from ultralytics import YOLO
+
             path = model_path or self.selected_model_path or self.cfg.model_path
             self.model = YOLO(path)
             self.ui.update_status("模型加载成功：{0}".format(os.path.basename(path)))
@@ -343,6 +346,17 @@ class MainWindow(QtWidgets.QMainWindow):
 def main(argv=None) -> None:
     """程序入口。"""
     cfg = build_config(argv)
+
+    # 没有图形会话时给出中文提示，而不是让 Qt 抛一屏英文栈
+    reason = platform_env.gui_unavailable_reason()
+    if reason:
+        print(reason, file=sys.stderr)
+        hint = platform_env.gui_setup_hint()
+        if hint:
+            print("", file=sys.stderr)
+            print(hint, file=sys.stderr)
+        sys.exit(1)
+
     app = QtWidgets.QApplication(sys.argv[:1])
     app.setStyle("Fusion")            # 跨平台外观一致
     window = MainWindow(cfg)

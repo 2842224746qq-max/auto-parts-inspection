@@ -1,0 +1,66 @@
+name: CI
+
+# 双平台矩阵：Windows 是现场工控机环境，Linux 是备选部署环境
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  PYTHON_VERSION: "3.10"
+  # 无显示器也能跑界面冒烟测试
+  QT_QPA_PLATFORM: offscreen
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Linux 上跑 PyQt5 需要的系统库；同时验证文档里给出的安装清单是否正确
+      - name: 安装 Linux 图形依赖
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxcb-xinerama0 libxcb-cursor0 libxkbcommon-x11-0 \
+            libgl1 libglib2.0-0 fonts-wqy-microhei
+
+      - name: 安装 uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+
+      - name: 校验 uv.lock 与 pyproject 一致
+        run: uv lock --check
+
+      # 只装测试真正需要的轻量依赖：
+      #   paddlepaddle / torch 体积大且与判定逻辑无关，CI 不装
+      - name: 创建环境并安装测试依赖
+        run: |
+          uv venv --python ${{ env.PYTHON_VERSION }}
+          uv pip install "numpy==1.26.4" "opencv-python-headless==4.11.0.86" "pyserial==3.5" "PyQt5==5.15.11"
+
+      - name: 单元测试（含无显示器界面冒烟）
+        run: uv run --no-sync python -m unittest discover -s tests -v
+
+      # 验证"没有图形会话时给中文提示"这条分支（仅 Linux 的 CI 环境满足条件）
+      - name: 无图形会话时应给出中文提示
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set +e
+          uv run --no-sync python src/mixing_check/main.py > main_out.txt 2>&1
+          code=$?
+          cat main_out.txt
+          set -e
+          grep -q "没有图形会话" main_out.txt || { echo "::error::未输出中文提示"; exit 1; }
+          if [ "$code" -eq 0 ]; then echo "::error::无图形会话时应以非 0 退出"; exit 1; fi

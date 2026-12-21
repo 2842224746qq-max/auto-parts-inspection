@@ -3,14 +3,19 @@
 
 依赖
 ----
-必须先安装海康官方 **MVS 客户端**，它自带 Python 版 SDK 示例，
+必须先安装海康官方 **MVS**，它自带 Python 版 SDK 示例，
 本模块从 ``MvImport`` 目录导入 ``MvCameraControl_class``。
 
-SDK 路径优先级（依次尝试）：
+SDK 路径解析顺序：
 
-1. 环境变量 ``MVS_SDK_PATH``（推荐，换机器时不用改代码）
-2. ``config.DEFAULT_MVS_SDK_PATH`` 里的默认值（原开发机的路径）
-3. 若都不存在，给出明确报错
+1. 环境变量 ``MVS_SDK_PATH``
+2. 各平台的常规安装路径（Windows 安装目录 / Linux ``/opt/MVS``），
+   候选列表见 :func:`common.platform_env.mvs_sdk_candidates`
+3. 都找不到则报错，并按平台给出安装提示（见 :func:`common.platform_env.mvs_install_hint`）
+
+Linux 额外处理：先按绝对路径 ``ctypes.CDLL`` 预加载 ``libMvCameraControl.so``。
+因为进程内修改 ``LD_LIBRARY_PATH`` 对后续 ``dlopen`` 无效，预加载比让用户
+去改环境变量更可靠；若用户的 ``LD_LIBRARY_PATH`` 已经生效，预加载也不会出错。
 
 行为说明
 --------
@@ -19,28 +24,49 @@ SDK 路径优先级（依次尝试）：
 - 相机为 BayerGB8 格式，取流后需用 OpenCV 做 Bayer→RGB 转换
 - 析构不可靠，业务代码必须显式调用 :meth:`HKCamera.close_camera`
 
-平台：Windows + 海康 MVS SDK。无相机时本模块无法导入成功（导入即依赖 SDK 目录）。
+平台：Windows / Linux 均支持（均为海康官方 MVS）。无相机时本模块无法导入成功
+（导入即依赖 SDK 目录），这是刻意的：早报错好过运行中崩。
 """
 
+import ctypes
 import os
 import sys
 
 import cv2
 import numpy as np
 
-# ---- MVS SDK 路径解析（可用环境变量 MVS_SDK_PATH 覆盖默认值）----
-DEFAULT_MVS_SDK_PATH = r"D:\Lenovo\AppData\MVS\Development\Samples\Python\MvImport"
-_MVS_SDK_PATH = os.environ.get("MVS_SDK_PATH", DEFAULT_MVS_SDK_PATH)
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_SRC_ROOT = os.path.dirname(_HERE)
+if _SRC_ROOT not in sys.path:
+    sys.path.insert(0, _SRC_ROOT)
 
-if not os.path.isdir(_MVS_SDK_PATH):
-    raise ImportError(
-        "未找到海康 MVS SDK 的 Python 接口目录：{0}\n"
-        "请安装 MVS 客户端，并把环境变量 MVS_SDK_PATH 指向其 "
-        "Development\\Samples\\Python\\MvImport 目录。".format(_MVS_SDK_PATH)
-    )
+from common.platform_env import (  # noqa: E402
+    IS_LINUX,
+    mvs_install_hint,
+    mvs_lib_candidates,
+    resolve_mvs_sdk_path,
+)
+
+# ---- MVS SDK 路径解析（环境变量优先，其次各平台常规安装路径）----
+_MVS_SDK_PATH = resolve_mvs_sdk_path()
+
+if _MVS_SDK_PATH is None:
+    raise ImportError("未找到海康 MVS SDK 的 Python 接口目录（MvImport）。\n" + mvs_install_hint())
 
 if _MVS_SDK_PATH not in sys.path:
     sys.path.append(_MVS_SDK_PATH)
+
+# ---- Linux：预加载本地库 ----
+if IS_LINUX:
+    for _lib_dir in mvs_lib_candidates():
+        _so_path = os.path.join(_lib_dir, "libMvCameraControl.so")
+        if os.path.isfile(_so_path):
+            try:
+                ctypes.CDLL(_so_path, mode=ctypes.RTLD_GLOBAL)
+            except OSError:
+                # 用户可能已用 LD_LIBRARY_PATH 配好，交给下面的 import 去试
+                pass
+            break
 
 from MvCameraControl_class import *  # noqa: E402,F403  (SDK 内部结构体较多，按原样通配导入)
 
@@ -73,7 +99,11 @@ class HKCamera():
             TargetCamera = CameraIdx
 
         if TargetCamera is None:
-            raise Exception(f"未找到IP={CameraIp}的GigE相机，请检查网络、IP，确认相机已上电")
+            raise Exception(
+                f"未找到IP={CameraIp}的GigE相机。\n"
+                "请逐项确认：①相机已上电 ②相机与网卡在同一网段（子网掩码一致）"
+                "③用 MVS 客户端能枚举到该相机 ④防火墙未拦广播（Linux 下检查 ufw/firewalld）"
+            )
 
         self.camera = self.open_camera(deviceList=deviceList, CameraIdx=TargetCamera, log_path=log_path)
         self._set_gige_heartbeat(3000)

@@ -67,7 +67,7 @@
 
 ## 快速开始
 
-环境：Windows + Python 3.10，依赖统一用 [uv](https://docs.astral.sh/uv/) 管理。
+环境：**Windows 11 + Python 3.10**，依赖统一用 [uv](https://docs.astral.sh/uv/) 管理。
 
 ```bash
 git clone <this-repo> && cd auto-parts-inspection
@@ -76,13 +76,12 @@ uv sync                    # 安装主依赖（OCR + 界面 + 串口）
 uv sync --extra vision     # 需要缺陷检测或训练时，再装 torch / ultralytics
 ```
 
-启动脚本按平台选：Windows 双击 `run_mixing_check.bat` / `run_defect_detection.bat`，
-Linux 用 `./run_mixing_check.sh` / `./run_defect_detection.sh`（内部都是 `uv run`）。
+也可以直接双击 `run_mixing_check.bat` / `run_defect_detection.bat`（内部就是 `uv run`）。
 
 ### 混料校验
 
 ```bash
-# 在线模式（需要两台 GigE 相机 + 一个 USB 摄像头 + 两个串口报警器）
+# 在线模式（需要两台海康 GigE 相机 + 一个普通摄像头 + 两个串口报警器）
 uv run python src/mixing_check/main.py --SERIAL_PORT1 COM14 --SERIAL_PORT2 COM16
 
 # 离线回放（不需要硬件，秒级出结果）
@@ -94,7 +93,7 @@ uv run python src/mixing_check/replay.py --ocr-csv data/samples/ocr_demo.csv
 | `--SERIAL_PORT1`                | 镜头一对应报警器串口       | `COM14`                           |
 | `--SERIAL_PORT2`                | 镜头二/三对应报警器串口    | `COM16`                           |
 | `--CAMERA_IP1` / `--CAMERA_IP2` | 两台海康相机 IP            | `192.168.20.20` / `192.168.20.60` |
-| `--cap_numb3`                   | 第三路 USB 摄像头编号      | `1`                               |
+| `--cap_numb3`                   | 第三路普通摄像头编号       | `1`                               |
 | `--frame_delay`                 | 取帧间隔（毫秒，约 15fps） | `67`                              |
 | `--SNAPSHOT_ROOT`               | 报警截图根目录             | `D:\MVS\...\baojing`              |
 
@@ -197,33 +196,29 @@ uv run python -m unittest discover -s tests -v
 
 | 项 | 要求 | 说明 |
 |---|---|---|
-| 操作系统 | Windows 10/11 x64 或 Ubuntu 22.04+ | 见下方平台支持表 |
+| 操作系统 | **Windows 11 x64**（25H2 / build 26200 实测） | 不支持其他系统 |
 | Python | 3.10 | paddleocr 2.8.1 + paddlepaddle 2.6.2 的版本约束 |
 | 包管理 | uv | 依赖由 pyproject.toml + uv.lock 管理 |
-| 图形界面 | 必须有桌面会话 | 两个模块都是 PyQt5 程序；无显示时给中文提示而不会崩 |
+| 图形界面 | 必须有桌面会话 | 两个模块都是 PyQt5 程序；在无桌面的 Session 0 里会给中文提示 |
 | 相机 | 海康 GigE 工业相机 x2 | 需装对应平台的 MVS |
-| 摄像头 | USB 摄像头 x1 | 第三路 |
-| 报警器 | 串口声光报警器 x2 | Windows 是 COMx，Linux 是 /dev/ttyUSBx |
+| 摄像头 | 普通摄像头 x1 | 第三路做牛皮纸门控；笔记本自带摄像头索引通常 0，外接 USB 通常 1 |
+| 报警器 | 串口声光报警器 x2 | 现场为 COM14 / COM16 |
 | GPU | 可选 | 无 GPU 时加 --cpu 参数 |
 
-### 平台支持
+### 平台要求
 
-| 平台 | 状态 | 说明 |
-|---|---|---|
-| Windows 11 25H2（build 26200, x64） | 现场主力，完整功能 | 实测环境 |
-| Windows 10 x64 | 预期可用 | MVS 与串口驱动与 Win11 相同 |
-| Ubuntu 22.04 / 24.04 x64 | 代码与界面已适配 | 每次提交由 CI 在 ubuntu-latest 上跑全套单测与界面冒烟测试 |
-| 其他 Linux 发行版 | 预期可用 | 仅包名不同 |
-| macOS | 未支持 | 无 MVS SDK |
+本项目只支持 **Windows 11**（开发与验证环境为 Windows 11 25H2，build 26200，x64）。
+Windows 11 的判定以 build 号为准（`>= 22000`），因为 Win11 的 `sys.getwindowsversion().major`
+仍然是 10（微软为兼容沿用 NT 10.0）。
 
-平台差异（串口名、USB 摄像头编号、截图目录、MVS 路径、图形会话检查）统一在
-`src/common/platform_env.py` 处理，业务代码里没有 `if windows` 这类分支。
+启动时会打印一行运行环境，便于排查：
 
-Linux 图形依赖（Ubuntu）：
-
-```bash
-sudo apt install -y libxcb-xinerama0 libxcb-cursor0 libxkbcommon-x11-0 libgl1 libglib2.0-0 fonts-wqy-microhei
 ```
+2026-xx-xx [INFO] mixing_check: 运行环境：Windows 11 build 26200
+```
+
+现场相关的默认值（串口、摄像头索引、截图目录、MVS 路径）集中在
+`src/common/platform_env.py`，换工控机时只改这一处。
 
 `paddleocr` 与 `paddlepaddle` 版本必须匹配，`numpy` 需锁在 1.26.x —— 这些约束已写入
 `pyproject.toml`，请通过 `uv sync` 安装而不是手动 pip，避免版本漂移。

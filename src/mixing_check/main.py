@@ -83,7 +83,7 @@ class MixingCheckWindow(QMainWindow, Ui_MainWindow):
         self.camera2 = self._open_hk_camera(cfg.camera_ip_2)
         self.camera3 = cv2.VideoCapture(cfg.camera_index_3)
 
-        # USB 摄像头长时间连续取流容易卡死，起后台线程定期释放重连
+        # 第三路普通摄像头长时间连续取流容易卡死，起后台线程定期释放重连
         threading.Thread(
             target=self._release_usb_camera_periodically,
             args=(self.camera3, cfg.camera_index_3, cfg.usb_camera_release_seconds),
@@ -128,7 +128,7 @@ class MixingCheckWindow(QMainWindow, Ui_MainWindow):
 
     @staticmethod
     def _release_usb_camera_periodically(cap: cv2.VideoCapture, index: int, interval: int) -> None:
-        """每隔 ``interval`` 秒释放并重开一次 USB 摄像头（原 ``release_capture3``）。"""
+        """每隔 ``interval`` 秒释放并重开一次第三路摄像头。"""
         while True:
             time.sleep(interval)
             cap.release()
@@ -329,7 +329,7 @@ class MixingCheckWindow(QMainWindow, Ui_MainWindow):
         try:
             self.camera3.release()
         except Exception:
-            logger.warning("关闭 USB 相机失败")
+            logger.warning("关闭第三路摄像头失败")
         for alarm in (self.alarm1, self.alarm2):
             try:
                 alarm.close()
@@ -345,7 +345,11 @@ def main(argv=None) -> None:
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
     cfg = build_config(argv)
-    logger.info("运行环境：%s", platform_env.platform_summary())
+    ok, version = platform_env.check_windows_version()
+    logger.info("运行环境：%s", version)
+    if not ok:
+        print("警告：" + version, file=sys.stderr)
+        print("本项目按 Windows 11 验证，其他版本未测试。", file=sys.stderr)
 
     # 没有图形会话时给出中文提示，而不是让 Qt 抛一屏英文栈
     reason = platform_env.gui_unavailable_reason()

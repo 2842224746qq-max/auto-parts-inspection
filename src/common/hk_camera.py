@@ -9,13 +9,8 @@
 SDK 路径解析顺序：
 
 1. 环境变量 ``MVS_SDK_PATH``
-2. 各平台的常规安装路径（Windows 安装目录 / Linux ``/opt/MVS``），
-   候选列表见 :func:`common.platform_env.mvs_sdk_candidates`
-3. 都找不到则报错，并按平台给出安装提示（见 :func:`common.platform_env.mvs_install_hint`）
-
-Linux 额外处理：先按绝对路径 ``ctypes.CDLL`` 预加载 ``libMvCameraControl.so``。
-因为进程内修改 ``LD_LIBRARY_PATH`` 对后续 ``dlopen`` 无效，预加载比让用户
-去改环境变量更可靠；若用户的 ``LD_LIBRARY_PATH`` 已经生效，预加载也不会出错。
+2. 常规安装路径（见 :func:`common.platform_env.mvs_sdk_candidates`）
+3. 都找不到则报错，并给出安装提示（见 :func:`common.platform_env.mvs_install_hint`）
 
 行为说明
 --------
@@ -24,11 +19,10 @@ Linux 额外处理：先按绝对路径 ``ctypes.CDLL`` 预加载 ``libMvCameraC
 - 相机为 BayerGB8 格式，取流后需用 OpenCV 做 Bayer→RGB 转换
 - 析构不可靠，业务代码必须显式调用 :meth:`HKCamera.close_camera`
 
-平台：Windows / Linux 均支持（均为海康官方 MVS）。无相机时本模块无法导入成功
-（导入即依赖 SDK 目录），这是刻意的：早报错好过运行中崩。
+平台：Windows 11。无相机时本模块无法导入成功（导入即依赖 SDK 目录），
+这是刻意的：早报错好过运行中崩。
 """
 
-import ctypes
 import os
 import sys
 
@@ -40,12 +34,7 @@ _SRC_ROOT = os.path.dirname(_HERE)
 if _SRC_ROOT not in sys.path:
     sys.path.insert(0, _SRC_ROOT)
 
-from common.platform_env import (  # noqa: E402
-    IS_LINUX,
-    mvs_install_hint,
-    mvs_lib_candidates,
-    resolve_mvs_sdk_path,
-)
+from common.platform_env import mvs_install_hint, resolve_mvs_sdk_path  # noqa: E402
 
 # ---- MVS SDK 路径解析（环境变量优先，其次各平台常规安装路径）----
 _MVS_SDK_PATH = resolve_mvs_sdk_path()
@@ -55,18 +44,6 @@ if _MVS_SDK_PATH is None:
 
 if _MVS_SDK_PATH not in sys.path:
     sys.path.append(_MVS_SDK_PATH)
-
-# ---- Linux：预加载本地库 ----
-if IS_LINUX:
-    for _lib_dir in mvs_lib_candidates():
-        _so_path = os.path.join(_lib_dir, "libMvCameraControl.so")
-        if os.path.isfile(_so_path):
-            try:
-                ctypes.CDLL(_so_path, mode=ctypes.RTLD_GLOBAL)
-            except OSError:
-                # 用户可能已用 LD_LIBRARY_PATH 配好，交给下面的 import 去试
-                pass
-            break
 
 from MvCameraControl_class import *  # noqa: E402,F403  (SDK 内部结构体较多，按原样通配导入)
 

@@ -6,7 +6,7 @@
 
 - dataclass 默认值 = 现场调通的一套配置
 - 换机 / 换线时不用改代码，用参数覆盖即可
-- 串口、USB 摄像头编号、截图目录的默认值随平台变化（见 :mod:`common.platform_env`）
+- 串口、第三路摄像头编号、截图目录的默认值集中在 :mod:`common.platform_env`
 
 现场调参最常改的三个参数：``serial_port_1``、``serial_port_2``、``camera_ip_1/2``。
 """
@@ -67,10 +67,11 @@ class Config:
     serial_baudrate: int = 9600
 
     # ---- 相机 ----
-    camera_ip_1: str = "192.168.20.20"   # 海康 GigE 相机 1
-    camera_ip_2: str = "192.168.20.60"   # 海康 GigE 相机 2
+    camera_ip_1: str = "192.168.20.20"   # 海康 GigE 相机 1（拍零件）
+    camera_ip_2: str = "192.168.20.60"   # 海康 GigE 相机 2（拍零件）
+    #: 第三路：普通摄像头（笔记本自带或外接 USB），用于牛皮纸门控
+    #: 笔记本自带通常是 0，外接 USB 摄像头通常是 1；用 cv2 索引指定
     camera_index_3: int = field(default_factory=platform_env.default_usb_camera_index)
-    #   Windows 默认 1（索引 0 常被占）；Linux 默认 0（/dev/video0）
     camera_frame_rate: str = "15.0000"   # 三路统一 15 帧/s
     camera_gain_mode: str = "Continuous"  # 自动增益
     camera_pixel_format: str = "BayerGB8"
@@ -78,7 +79,7 @@ class Config:
     # ---- 画面与刷新 ----
     display_size: tuple = (640, 480)     # 显示/OCR 统一缩放尺寸
     frame_interval_ms: int = 67          # 定时器间隔，约 15fps
-    usb_camera_release_seconds: int = 1800  # 定期释放 USB 相机资源，防止长时间占用卡死
+    usb_camera_release_seconds: int = 1800  # 定期释放第三路摄像头资源，防止长时间占用卡死
 
     # ---- OCR 运行设备 ----
     #: 是否使用 GPU；无 GPU / 驱动不匹配的机器用 --cpu 关掉
@@ -142,7 +143,7 @@ def build_config(argv: List[str] | None = None) -> Config:
     parser.add_argument("--confid_level", type=float, default=0.88,
                         help="保留参数（未实际使用，实际阈值见各通道配置）")
     parser.add_argument("--cap_numb3", type=int, default=platform_env.default_usb_camera_index(),
-                        help="第三路 USB 摄像头编号（Windows 常为 1，Linux 常为 0）")
+                        help="第三路普通摄像头编号（笔记本自带常为 0，外接 USB 常为 1）")
     parser.add_argument("--frame_delay", type=int, default=67, help="画面刷新间隔（毫秒），约 15fps")
     parser.add_argument("--CAMERA_IP1", type=str, default="192.168.20.20", help="海康相机 1 的 IP")
     parser.add_argument("--CAMERA_IP2", type=str, default="192.168.20.60", help="海康相机 2 的 IP")

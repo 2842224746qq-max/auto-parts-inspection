@@ -11,6 +11,8 @@ env:
   PYTHON_VERSION: "3.10"
   # 无显示器也能跑界面冒烟测试
   QT_QPA_PLATFORM: offscreen
+  # Windows 控制台默认 cp1252，打印中文会 UnicodeEncodeError
+  PYTHONIOENCODING: utf-8
 
 jobs:
   test:
@@ -37,6 +39,6 @@ jobs:
       - name: 单元测试（含无显示器界面冒烟）
         run: uv run --no-sync python -m unittest discover -s tests -v
 
-      - name: 版本与依赖自检
+      - name: 版本自检
         run: |
-          uv run --no-sync python -c "import sys; sys.path.insert(0, 'src'); from common.platform_env import check_windows_version as c; ok, desc = c(); print(desc); print('满足 Windows 11 要求:', ok)"
+          uv run --no-sync python -c "import sys; sys.path.insert(0, 'src'); from common.platform_env import check_windows_version as c; ok, desc = c(); print(desc); print('meets-win11:', ok)"

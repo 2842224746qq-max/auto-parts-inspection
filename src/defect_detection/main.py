@@ -343,8 +343,23 @@ class MainWindow(QtWidgets.QMainWindow):
         event.accept()
 
 
+def _ensure_utf8_stdio() -> None:
+    """把标准输出切到 UTF-8。
+
+    Windows 控制台默认是 GBK，英文版系统是 cp1252；一旦用管道重定向日志
+    （`... 2>&1 | tee run.log`）或进入 CI，打印中文就会 UnicodeEncodeError 直接退出。
+    这里做一次兜底，失败也不影响启动。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
 def main(argv=None) -> None:
     """程序入口。"""
+    _ensure_utf8_stdio()
     cfg = build_config(argv)
 
     # 没有图形会话时给出中文提示，而不是让 Qt 抛一屏英文栈
@@ -359,7 +374,12 @@ def main(argv=None) -> None:
 
     app = QtWidgets.QApplication(sys.argv[:1])
     app.setStyle("Fusion")            # 跨平台外观一致
-    window = MainWindow(cfg)
+    try:
+        window = MainWindow(cfg)
+    except Exception as exc:
+        print("初始化失败：" + str(exc), file=sys.stderr)
+        print("请检查模型文件与 PyQt5 环境。", file=sys.stderr)
+        sys.exit(3)
     window.show()
     sys.exit(app.exec_())
 

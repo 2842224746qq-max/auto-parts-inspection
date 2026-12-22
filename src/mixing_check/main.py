@@ -338,8 +338,23 @@ class MixingCheckWindow(QMainWindow, Ui_MainWindow):
         event.accept()
 
 
+def _ensure_utf8_stdio() -> None:
+    """把标准输出切到 UTF-8。
+
+    Windows 控制台默认是 GBK，英文版系统是 cp1252；一旦用管道重定向日志
+    （`... 2>&1 | tee run.log`）或进入 CI，打印中文就会 UnicodeEncodeError 直接退出。
+    这里做一次兜底，失败也不影响启动。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
 def main(argv=None) -> None:
     """程序入口。"""
+    _ensure_utf8_stdio()
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
@@ -369,7 +384,14 @@ def main(argv=None) -> None:
         sys.exit(2)
 
     app = QtWidgets.QApplication(sys.argv[:1])
-    window = MixingCheckWindow(cfg)
+    try:
+        window = MixingCheckWindow(cfg)
+    except Exception as exc:
+        # 相机 / 串口 / OCR 初始化失败时给出可操作的提示，而不是一屏 traceback
+        print("初始化失败：" + str(exc), file=sys.stderr)
+        print("请逐项检查：①相机已上电并与工控机同网段 ②报警器串口正确"
+              " ③MVS SDK 可导入 ④第三路摄像头未被占用", file=sys.stderr)
+        sys.exit(3)
     window.show()
     sys.exit(app.exec_())
 
